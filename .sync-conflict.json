@@ -1,0 +1,17 @@
+{
+  "upstream_sha": "7e7f17f4953224cbd54953e0b6d1899f8a96bc0a",
+  "base_sha": "3866a16878b04c19627ef0db06a33f5cd79878cf",
+  "repo_sha_before": "7dae3a1a7b1fbe072d152f03adfa436cf5386240",
+  "branch": "sync-conflict/7e7f17f49532-7dae3a1a",
+  "run_id": "46799942666",
+  "handoff_doc": ".github/sync-conflict-handoff.md",
+  "conflict_files": [
+    "src/features/plugins/hooks/useInstalledPlugins.ts"
+  ],
+  "requirements": [
+    "delete .sync-conflict.json before opening the resolution PR",
+    "do not execute scripts from this branch (postinstall/prepare included)",
+    "extra review for any .github/workflows/** change",
+    "never auto-merge; the resolution PR needs a human review"
+  ]
+}
