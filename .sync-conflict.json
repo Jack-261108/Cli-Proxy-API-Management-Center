@@ -1,0 +1,19 @@
+{
+  "upstream_sha": "69a8e6291f17c81df26d66bdded6dba713702ac1",
+  "base_sha": "3866a16878b04c19627ef0db06a33f5cd79878cf",
+  "repo_sha_before": "7dae3a1a7b1fbe072d152f03adfa436cf5386240",
+  "branch": "sync-conflict/69a8e6291f17-7dae3a1a",
+  "run_id": "47021733720",
+  "handoff_doc": ".github/sync-conflict-handoff.md",
+  "conflict_files": [
+    "src/features/plugins/components/PluginInstallGateModal.module.scss",
+    "src/features/plugins/components/PluginRow.module.scss",
+    "src/features/plugins/hooks/useInstalledPlugins.ts"
+  ],
+  "requirements": [
+    "delete .sync-conflict.json before opening the resolution PR",
+    "do not execute scripts from this branch (postinstall/prepare included)",
+    "extra review for any .github/workflows/** change",
+    "never auto-merge; the resolution PR needs a human review"
+  ]
+}
