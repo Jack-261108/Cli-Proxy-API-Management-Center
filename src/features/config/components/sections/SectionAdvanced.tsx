@@ -21,11 +21,7 @@ import { SectionOAuthBehavior } from './SectionOAuthBehavior';
 
 const Icon = CONFIG_TAB_ICONS.advanced;
 
-<<<<<<< HEAD
-/** 05 高级与实验：供应商敏感词、签名缓存与请求头默认值。 */
-=======
-/** 05 高级与实验：模型目录来源、插件源、供应商敏感词、签名缓存与请求头默认值。 */
->>>>>>> upstream/main
+/** 05 高级与实验：模型目录来源、供应商敏感词、签名缓存与请求头默认值。 */
 export function SectionAdvanced({
   values,
   validationErrors,

@@ -1753,13 +1753,7 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
 
     authDir: typeof v8Oauth?.['auth-dir'] === 'string' ? v8Oauth?.['auth-dir'] : '',
     apiKeysText: parseApiKeysText(asRecord(parsed.access)?.['api-keys']),
-<<<<<<< HEAD
-    pluginsEnabled: Boolean(plugins?.enabled),
-=======
     pluginsEnabled: readConfigBoolean(plugins?.enabled, false),
-    pluginStoreSources: parseStringList(plugins?.['store-sources']),
-    pluginStoreAuth: parsePluginStoreAuthRules(plugins?.['store-auth']),
->>>>>>> upstream/main
 
     debug: readConfigBoolean(v8ObservabilityLogs?.['debug'], false),
     commercialMode: readConfigBoolean(v8Server?.['commercial-mode'], false),
