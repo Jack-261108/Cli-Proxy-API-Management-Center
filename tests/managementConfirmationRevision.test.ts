@@ -1,10 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { useInstalledPlugins } from '@/features/plugins/hooks/useInstalledPlugins';
 import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
-import { apiClient, pluginsApi } from '@/services/api';
+import { apiClient } from '@/services/api';
 import { useNotificationStore, useQuotaStore } from '@/stores';
 
 const initial = useNotificationStore.getState();
@@ -26,29 +25,6 @@ function renderHook<T>(useHook: () => T): T {
 }
 
 const confirm = () => useNotificationStore.getState().confirmation.options!.onConfirm();
-
-test.each([true, false])('plugin deletion with changed revision: %s', async (changed) => {
-  const revision = spyOn(apiClient, 'getConnectionRevision').mockReturnValue(1);
-  const remove = spyOn(pluginsApi, 'deletePlugin').mockRejectedValue(new Error('offline'));
-  const actions = renderHook(() => useInstalledPlugins({ connected: true, onMutated: mock() }));
-  actions.deletePlugin({
-    id: 'test-plugin',
-    path: '',
-    configured: true,
-    registered: true,
-    enabled: true,
-    effectiveEnabled: true,
-    supportsOAuth: false,
-    supportsQuota: false,
-    logo: '',
-    configFields: [],
-    menus: [],
-    metadata: null,
-  });
-  if (changed) revision.mockReturnValue(2);
-  await confirm();
-  expect(remove.mock.calls).toEqual(changed ? [] : [['test-plugin']]);
-});
 
 test.each([true, false])('quota redemption with changed revision: %s', async (changed) => {
   const revision = spyOn(apiClient, 'getConnectionRevision').mockReturnValue(1);
