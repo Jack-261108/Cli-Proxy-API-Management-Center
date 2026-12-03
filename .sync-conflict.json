@@ -1,0 +1,18 @@
+{
+  "upstream_sha": "d4c948e95278cd73f8b9f9a1d949bb43f90cdd3d",
+  "base_sha": "69a8e6291f17c81df26d66bdded6dba713702ac1",
+  "repo_sha_before": "4336a53b1c0203a3d5b1249b7d36d8cd224f553b",
+  "branch": "sync-conflict/d4c948e95278-4336a53b",
+  "run_id": "47151194798",
+  "handoff_doc": ".github/sync-conflict-handoff.md",
+  "conflict_files": [
+    "src/features/config/components/sections/SectionAdvanced.tsx",
+    "src/hooks/useVisualConfig.ts"
+  ],
+  "requirements": [
+    "delete .sync-conflict.json before opening the resolution PR",
+    "do not execute scripts from this branch (postinstall/prepare included)",
+    "extra review for any .github/workflows/** change",
+    "never auto-merge; the resolution PR needs a human review"
+  ]
+}
