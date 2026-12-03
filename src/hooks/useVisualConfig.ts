@@ -42,6 +42,8 @@ import {
   writeVisualServer,
   validateVisualServer,
 } from '@/features/config/visualConfigServer';
+import { assertPortable, prepareParents } from '@/features/config/visualYamlStructure';
+import { readConfigBoolean } from '@/features/config/visualConfigBoolean';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -1542,6 +1544,7 @@ function getNextDirtyFields(
       'routingStrategy',
       'routingSessionAffinity',
       'routingSessionAffinityTTL',
+      'routingSessionAffinityRebindOn',
     ] as Array<keyof VisualConfigValues>
   ).forEach(updateScalarDirty);
 
@@ -1721,6 +1724,9 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
   const claudeHeaderDefaults = asRecord(v8UpstreamClaude?.['header-defaults']);
   const codexHeaderDefaults = asRecord(v8OauthProvidersCodex?.['header-defaults']);
 
+  const rebindOn = String(routing?.['session-affinity-rebind-on'] ?? '')
+    .trim()
+    .toLowerCase();
   const newValues: VisualConfigValues = {
     ...readVisualAdditions(document),
     ...readVisualServer(document),
@@ -1728,15 +1734,18 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
     host: typeof v8Server?.['host'] === 'string' ? v8Server?.['host'] : '',
     port: String(v8Server?.['port'] ?? ''),
 
-    tlsEnable: Boolean(tls?.enable),
+    tlsEnable: readConfigBoolean(tls?.enable, false),
     tlsCert: typeof tls?.cert === 'string' ? tls.cert : '',
     tlsKey: typeof tls?.key === 'string' ? tls.key : '',
 
-    rmAllowRemote: Boolean(remoteManagement?.['allow-remote']),
+    rmAllowRemote: readConfigBoolean(remoteManagement?.['allow-remote'], false),
     rmSecretKey:
       typeof remoteManagement?.['secret-key'] === 'string' ? remoteManagement['secret-key'] : '',
-    rmDisableControlPanel: Boolean(remoteManagement?.['disable-control-panel']),
-    rmDisableAutoUpdatePanel: Boolean(remoteManagement?.['disable-auto-update-panel']),
+    rmDisableControlPanel: readConfigBoolean(remoteManagement?.['disable-control-panel'], false),
+    rmDisableAutoUpdatePanel: readConfigBoolean(
+      remoteManagement?.['disable-auto-update-panel'],
+      false
+    ),
     rmPanelRepo:
       typeof remoteManagement?.['panel-github-repository'] === 'string'
         ? remoteManagement['panel-github-repository']
@@ -1744,25 +1753,28 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
 
     authDir: typeof v8Oauth?.['auth-dir'] === 'string' ? v8Oauth?.['auth-dir'] : '',
     apiKeysText: parseApiKeysText(asRecord(parsed.access)?.['api-keys']),
-    pluginsEnabled: Boolean(plugins?.enabled),
+    pluginsEnabled: readConfigBoolean(plugins?.enabled, false),
 
-    debug: Boolean(v8ObservabilityLogs?.['debug']),
-    commercialMode: Boolean(v8Server?.['commercial-mode']),
-    loggingToFile: Boolean(v8ObservabilityLogs?.['logging-to-file']),
+    debug: readConfigBoolean(v8ObservabilityLogs?.['debug'], false),
+    commercialMode: readConfigBoolean(v8Server?.['commercial-mode'], false),
+    loggingToFile: readConfigBoolean(v8ObservabilityLogs?.['logging-to-file'], false),
     logsMaxTotalSizeMb: String(v8ObservabilityLogs?.['logs-max-total-size-mb'] ?? ''),
     errorLogsMaxFiles: String(v8ObservabilityLogs?.['error-logs-max-files'] ?? ''),
-    usageStatisticsEnabled: Boolean(v8ObservabilityUsage?.['usage-statistics-enabled']),
+    usageStatisticsEnabled: readConfigBoolean(
+      v8ObservabilityUsage?.['usage-statistics-enabled'],
+      false
+    ),
     redisUsageQueueRetentionSeconds: String(
       v8ObservabilityUsage?.['redis-usage-queue-retention-seconds'] ?? ''
     ),
 
     proxyUrl: typeof v8Requests?.['proxy-url'] === 'string' ? v8Requests?.['proxy-url'] : '',
-    forceModelPrefix: Boolean(v8Routing?.['force-model-prefix']),
-    passthroughHeaders: Boolean(v8Requests?.['passthrough-headers']),
+    forceModelPrefix: readConfigBoolean(v8Routing?.['force-model-prefix'], false),
+    passthroughHeaders: readConfigBoolean(v8Requests?.['passthrough-headers'], false),
     requestRetry: String(v8RoutingRetry?.['request-retry'] ?? ''),
     maxRetryCredentials: String(v8RoutingRetry?.['max-retry-credentials'] ?? ''),
     maxRetryInterval: String(v8RoutingRetry?.['max-retry-interval'] ?? ''),
-    disableCooling: Boolean(v8RoutingCooldown?.['disable-cooling']),
+    disableCooling: readConfigBoolean(v8RoutingCooldown?.['disable-cooling'], false),
     disableImageGeneration: parseDisableImageGenerationMode(
       v8Multimedia?.['disable-image-generation']
     ),
@@ -1771,7 +1783,7 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
         ? v8Multimedia?.['gpt-image-2-base-model']
         : '',
     authAutoRefreshWorkers: String(v8Oauth?.['auth-auto-refresh-workers'] ?? ''),
-    wsAuth: Boolean(v8OauthProvidersAistudio?.['ws-auth'] ?? DEFAULT_VISUAL_VALUES.wsAuth),
+    wsAuth: readConfigBoolean(v8OauthProvidersAistudio?.['ws-auth'], DEFAULT_VISUAL_VALUES.wsAuth),
     antigravitySensitiveWordsReplace: parseSensitiveWordsReplace(
       antigravity?.['sensitive-words-replace']
     ),
@@ -1784,11 +1796,13 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
     ),
     antigravitySensitiveWords: parseStringList(antigravity?.['sensitive-words']),
     devinSensitiveWords: parseStringList(devin?.['sensitive-words']),
-    antigravitySignatureCacheEnabled: Boolean(
-      v8OauthProvidersAntigravity?.['signature-cache-enabled'] ?? true
+    antigravitySignatureCacheEnabled: readConfigBoolean(
+      v8OauthProvidersAntigravity?.['signature-cache-enabled'],
+      true
     ),
-    antigravitySignatureBypassStrict: Boolean(
-      v8OauthProvidersAntigravity?.['signature-bypass-strict']
+    antigravitySignatureBypassStrict: readConfigBoolean(
+      v8OauthProvidersAntigravity?.['signature-bypass-strict'],
+      false
     ),
 
     claudeHeaderUserAgent:
@@ -1808,7 +1822,10 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
       typeof claudeHeaderDefaults?.arch === 'string' ? claudeHeaderDefaults.arch : '',
     claudeHeaderTimeout:
       typeof claudeHeaderDefaults?.timeout === 'string' ? claudeHeaderDefaults.timeout : '',
-    claudeHeaderStabilizeDeviceProfile: Boolean(claudeHeaderDefaults?.['stabilize-device-profile']),
+    claudeHeaderStabilizeDeviceProfile: readConfigBoolean(
+      claudeHeaderDefaults?.['stabilize-device-profile'],
+      false
+    ),
     codexHeaderUserAgent:
       typeof codexHeaderDefaults?.['user-agent'] === 'string'
         ? codexHeaderDefaults['user-agent']
@@ -1818,10 +1835,11 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
         ? codexHeaderDefaults['beta-features']
         : '',
 
-    quotaAntigravityCredits: Boolean(antigravity?.['antigravity-credits'] ?? false),
+    quotaAntigravityCredits: readConfigBoolean(antigravity?.['antigravity-credits'], false),
 
     routingStrategy: parseRoutingStrategy(routing?.strategy),
-    routingSessionAffinity: Boolean(routing?.['session-affinity']),
+    routingSessionAffinityRebindOn: rebindOn === 'quota' || rebindOn === 'never' ? rebindOn : 'any',
+    routingSessionAffinity: readConfigBoolean(routing?.['session-affinity'], false),
     routingSessionAffinityTTL:
       typeof routing?.['session-affinity-ttl'] === 'string' ? routing['session-affinity-ttl'] : '',
 
@@ -1953,7 +1971,12 @@ export function useVisualConfig() {
           });
         }
         const values = visualValues;
-        writeVisualAdditions(doc, values, dirtyFields);
+        if (dirtyFields.has('routingSessionAffinityRebindOn')) {
+          const path = ['routing', 'session-affinity-rebind-on'];
+          prepareParents(doc, ['routing'], true);
+          const old = doc.getIn(path, true);
+          if (!isAlias(old)) assertPortable(old, path);
+        }
         writeVisualServer(
           doc,
           values,
@@ -1962,6 +1985,7 @@ export function useVisualConfig() {
           rebasedPayload?.serverYaml ?? baselineYaml,
           target === 'server'
         );
+        writeVisualAdditions(doc, values, dirtyFields);
         if (dirtyFields.has('oauthErrorRules')) {
           writeOAuthErrorRules(
             doc,
@@ -2328,6 +2352,7 @@ export function useVisualConfig() {
         const routingDirty =
           dirtyFields.has('routingStrategy') ||
           dirtyFields.has('routingSessionAffinity') ||
+          dirtyFields.has('routingSessionAffinityRebindOn') ||
           dirtyFields.has('routingSessionAffinityTTL');
         if (routingDirty) {
           ensureMapInDoc(doc, ['routing']);
@@ -2336,6 +2361,12 @@ export function useVisualConfig() {
           }
           if (dirtyFields.has('routingSessionAffinity')) {
             setBooleanInDoc(doc, ['routing', 'session-affinity'], values.routingSessionAffinity);
+          }
+          if (dirtyFields.has('routingSessionAffinityRebindOn')) {
+            doc.setIn(
+              ['routing', 'session-affinity-rebind-on'],
+              values.routingSessionAffinityRebindOn
+            );
           }
           if (dirtyFields.has('routingSessionAffinityTTL')) {
             setStringInDoc(
