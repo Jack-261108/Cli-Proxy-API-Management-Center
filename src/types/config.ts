@@ -19,7 +19,12 @@ export interface Config {
   requestLog?: boolean;
   loggingToFile?: boolean;
   logsMaxTotalSizeMb?: number;
+<<<<<<< HEAD
   pluginsEnabled?: boolean;
+=======
+  googleUltraClientVersion?: string;
+  googleUltraMissingField?: 'googleUltraClientId' | 'googleUltraClientSecret' | 'googleUltraClientVersion';
+>>>>>>> upstream/main
   wsAuth?: boolean;
   forceModelPrefix?: boolean;
   routingStrategy?: string;

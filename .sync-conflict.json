@@ -1,0 +1,18 @@
+{
+  "upstream_sha": "34951f816c2f55b736616b24c2e8e5e14c7af3d4",
+  "base_sha": "d4c948e95278cd73f8b9f9a1d949bb43f90cdd3d",
+  "repo_sha_before": "127972f0bd80631c7c1a2d44cd00567b9a2d6a1b",
+  "branch": "sync-conflict/34951f816c2f-127972f0",
+  "run_id": "48569923275",
+  "handoff_doc": ".github/sync-conflict-handoff.md",
+  "conflict_files": [
+    "src/router/MainRoutes.tsx",
+    "src/types/config.ts"
+  ],
+  "requirements": [
+    "delete .sync-conflict.json before opening the resolution PR",
+    "do not execute scripts from this branch (postinstall/prepare included)",
+    "extra review for any .github/workflows/** change",
+    "never auto-merge; the resolution PR needs a human review"
+  ]
+}
