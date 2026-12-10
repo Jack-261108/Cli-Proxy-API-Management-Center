@@ -52,14 +52,12 @@ const createMainRoutes = (logsAvailable: boolean, pluginsAvailable: boolean) => 
 
 export const MainRoutes = memo(function MainRoutes({ location }: { location?: Location }) {
   const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
-<<<<<<< HEAD
   const logsAvailable = useConfigStore((state) => isLogsPageAvailable(state.config));
   const pluginsEnabled = useConfigStore((state) => isPluginsPageAvailable(state.config));
   const pluginsAvailable = supportsPlugin && pluginsEnabled;
-  return useRoutes(createMainRoutes(logsAvailable, pluginsAvailable), location);
-}
-=======
-  const routes = useMemo(() => createMainRoutes(supportsPlugin), [supportsPlugin]);
+  const routes = useMemo(
+    () => createMainRoutes(logsAvailable, pluginsAvailable),
+    [logsAvailable, pluginsAvailable]
+  );
   return useRoutes(routes, location);
 });
->>>>>>> upstream/main
