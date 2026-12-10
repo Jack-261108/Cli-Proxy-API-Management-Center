@@ -19,6 +19,8 @@ export interface Config {
   requestLog?: boolean;
   loggingToFile?: boolean;
   logsMaxTotalSizeMb?: number;
+  googleUltraClientVersion?: string;
+  googleUltraMissingField?: 'googleUltraClientId' | 'googleUltraClientSecret' | 'googleUltraClientVersion';
   pluginsEnabled?: boolean;
   wsAuth?: boolean;
   forceModelPrefix?: boolean;

@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { Navigate, useRoutes, type Location } from 'react-router-dom';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProvidersWorkbenchPage } from '@/features/providers/ProvidersWorkbenchPage';
@@ -49,10 +50,14 @@ const createMainRoutes = (logsAvailable: boolean, pluginsAvailable: boolean) => 
   { path: '*', element: <Navigate to="/" replace /> },
 ];
 
-export function MainRoutes({ location }: { location?: Location }) {
+export const MainRoutes = memo(function MainRoutes({ location }: { location?: Location }) {
   const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
   const logsAvailable = useConfigStore((state) => isLogsPageAvailable(state.config));
   const pluginsEnabled = useConfigStore((state) => isPluginsPageAvailable(state.config));
   const pluginsAvailable = supportsPlugin && pluginsEnabled;
-  return useRoutes(createMainRoutes(logsAvailable, pluginsAvailable), location);
-}
+  const routes = useMemo(
+    () => createMainRoutes(logsAvailable, pluginsAvailable),
+    [logsAvailable, pluginsAvailable]
+  );
+  return useRoutes(routes, location);
+});
