@@ -480,6 +480,7 @@
     "fetch_all": "Tümünü Getir"
   },
   "google_ultra_quota": {
+    "monthly": "Paylaşılan aylık kota",
     "empty_title": "Google(SIWG) OAuth Dosyası Yok",
     "empty_desc": "Kotayı Görmek için Google(SIWG) OAuth ile Giriş Yap.",
     "idle": "Kotayı Sorgula",
@@ -2139,6 +2140,7 @@
     },
     "providerNames": {
       "aiCodeMirror": "AIcodemirror",
+      "modelGo": "ModelGo",
       "meta": "Muse (Meta)",
       "gemini": "Gemini",
       "interactions": "Interactions API",
