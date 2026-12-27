@@ -58,6 +58,32 @@ jobs:
             echo "New updates found in upstream/main."
           fi
 
+          # 上游可能只给已经同步过的提交补打 v* tag（v1.29.9 就是这样：给已合入
+          # 的 98adea31 打 tag），而 upstream/main 没有新提交。只比较 main 会让这种
+          # tag 永远同步不过来：Push updates 被 has_updates 挡住，fork 上缺新 tag，
+          # release.yml 也不会被 push tag 触发。这里单独检测：最新 v* tag 指向的
+          # 提交已在 HEAD 历史里，但 origin 上还没有这个 tag。
+          TAG_UPDATES=false
+          if [ "$UPSTREAM_HEAD" = "$BASE" ]; then
+            LATEST_TAG=$(git tag -l "v*" --sort=-v:refname | head -n 1 || true)
+            if [ -n "$LATEST_TAG" ]; then
+              TAG_COMMIT=$(git rev-parse --verify -q "refs/tags/${LATEST_TAG}^{commit}" || true)
+              if [ -n "$TAG_COMMIT" ] && git merge-base --is-ancestor "$TAG_COMMIT" HEAD 2>/dev/null; then
+                if REMOTE_TAG=$(git ls-remote --tags origin "refs/tags/${LATEST_TAG}" 2>/dev/null); then
+                  if [ -z "$REMOTE_TAG" ]; then
+                    TAG_UPDATES=true
+                    echo "Upstream tag ${LATEST_TAG} is missing on origin; it will be pushed."
+                  fi
+                else
+                  echo "::warning::无法查询 origin 上的 tag ${LATEST_TAG}，本轮不推 tag"
+                fi
+              else
+                echo "Upstream tag ${LATEST_TAG} points to a commit not in HEAD; waiting for the next main sync."
+              fi
+            fi
+          fi
+          echo "tag_updates=${TAG_UPDATES}" >> $GITHUB_OUTPUT
+
       - name: Merge upstream changes
         if: steps.check.outputs.has_updates == 'true'
         id: merge
@@ -345,7 +371,10 @@ jobs:
         # `git tag -f` 把最新 v* tag 移到 HEAD 再 force-push，而 release.yml
         # 就是 `push: tags: v*` 触发的。合并没成功却跑到这里，等于用旧代码发版，
         # 且会把上游刚拉下来的新 tag 打到本地的旧 HEAD 上。
-        if: steps.check.outputs.has_updates == 'true' && steps.merge.outputs.merge_ok == 'true'
+        #
+        # 第二种入口是「上游只补打了 v* tag、main 没有新提交」：此时没有合并
+        # 步骤，HEAD 本来就包含 upstream/main，只需把缺失的 tag 推到 HEAD 上。
+        if: (steps.check.outputs.has_updates == 'true' && steps.merge.outputs.merge_ok == 'true') || (steps.check.outputs.has_updates == 'false' && steps.check.outputs.tag_updates == 'true')
         run: |
           # 纵深防御：即使上面的门控被改坏，也不允许在不该发版的状态下移动 tag。
           # 走到这里但 HEAD 不含 upstream/main，说明 merge_ok 与仓库状态自相矛盾 ——
